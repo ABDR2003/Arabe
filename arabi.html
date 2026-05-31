@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Arabi">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0D0A06">
+<title>Arabi</title>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=DM+Sans:wght@300;400;500&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0D0A06;--surface:#161208;--surface2:#1E1810;--surface3:#2A2218;
+  --border:rgba(212,170,90,0.1);--border2:rgba(212,170,90,0.22);
+  --text:#F5EDD8;--text2:#B8A88A;--muted:#6B5F48;--muted2:#8C7A5E;
+  --gold:#D4AA5A;--gold-lo:rgba(212,170,90,0.08);--gold-mid:rgba(212,170,90,0.18);
+  --green:#4CAF82;--green-lo:rgba(76,175,130,0.1);
+  --orange:#E8854A;--orange-lo:rgba(232,133,74,0.1);
+  --red:#E05555;--red-lo:rgba(224,85,85,0.1);
+  --blue:#5B8FD4;
+  --fa:'Amiri',serif;--fb:'DM Sans',sans-serif;--fm:'DM Mono',monospace;
+  --nav-h:58px;--r:12px;--r2:18px;--r3:24px;
+  --blur:blur(20px) saturate(180%);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:var(--fb);font-size:14px;}
+input,button,textarea{font-family:inherit;cursor:pointer;border:none;background:none;}
+textarea{resize:none;}
+::-webkit-scrollbar{width:2px;}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:99px;}
+
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes scaleIn{from{opacity:0;transform:scale(0.92)}to{opacity:1;transform:scale(1)}}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
+@keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.06)}100%{transform:scale(1)}}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.15}}
+
+/* NAV */
+.nav{display:flex;align-items:center;justify-content:space-between;padding:0 16px;height:var(--nav-h);background:rgba(13,10,6,0.96);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);border-bottom:1px solid var(--border);position:fixed;top:0;left:0;right:0;z-index:300;padding-top:env(safe-area-inset-top);}
+.logo{display:flex;flex-direction:column;}
+.logo-ar{font-family:var(--fa);font-size:20px;color:var(--gold);letter-spacing:1px;line-height:1;}
+.logo-fr{font-size:9px;color:var(--muted);font-family:var(--fm);letter-spacing:2px;text-transform:uppercase;}
+.nav-tabs{display:flex;gap:3px;}
+.nav-tab{padding:5px 12px;border-radius:9px;color:var(--muted);font-size:12px;font-weight:500;transition:all .2s;}
+.nav-tab.active{background:var(--surface2);color:var(--text);border:1px solid var(--border2);}
+.nav-right{display:flex;align-items:center;gap:8px;}
+.streak-pill{display:flex;align-items:center;gap:4px;padding:5px 10px;border-radius:99px;background:var(--surface2);border:1px solid var(--border);font-family:var(--fm);font-size:11px;color:var(--gold);}
+.sync-dot{width:6px;height:6px;border-radius:50%;background:var(--muted);}
+.sync-dot.ok{background:var(--green);box-shadow:0 0 5px rgba(76,175,130,0.6);}
+.sync-dot.err{background:var(--red);}
+.sync-dot.spin{background:var(--gold);animation:blink 1s infinite;}
+
+/* FLOAT NAV */
+.float-nav{display:none;position:fixed;bottom:0;left:0;right:0;z-index:400;padding-bottom:env(safe-area-inset-bottom);pointer-events:none;}
+.float-nav-inner{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);display:flex;gap:2px;background:rgba(10,8,4,0.97);backdrop-filter:var(--blur);border:1px solid var(--border2);border-radius:99px;padding:6px 8px;box-shadow:0 8px 40px rgba(0,0,0,0.85);pointer-events:all;}
+.fnav-btn{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 14px;border-radius:99px;color:var(--muted);font-size:9px;text-transform:uppercase;letter-spacing:.5px;transition:all .2s;}
+.fnav-btn.active{background:var(--gold-mid);color:var(--gold);}
+.fnav-btn svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;}
+
+@media(max-width:640px){.float-nav{display:flex;}.nav .nav-tabs{display:none;}}
+
+/* CONTENT */
+.content{position:fixed;top:var(--nav-h);left:0;right:0;bottom:0;overflow:hidden;}
+.view{display:none;height:100%;overflow-y:auto;padding:16px 16px 90px;-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:var(--border2) transparent;}
+.view.active{display:block;animation:fadeIn .25s ease;}
+
+/* CARDS */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r2);padding:14px 16px;margin-bottom:10px;}
+.card-title{font-family:var(--fm);font-size:10px;letter-spacing:2px;color:var(--muted);text-transform:uppercase;margin-bottom:10px;}
+
+/* HOME */
+.greeting-ar{font-family:var(--fa);font-size:36px;color:var(--gold);direction:rtl;text-align:right;margin-bottom:2px;}
+.greeting-fr{font-size:11px;color:var(--muted2);margin-bottom:18px;}
+
+.week-banner{background:var(--surface);border:1px solid var(--border2);border-radius:var(--r2);padding:16px;margin-bottom:10px;position:relative;overflow:hidden;}
+.week-banner::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--gold),transparent);}
+.wb-week{font-size:10px;color:var(--muted);font-family:var(--fm);text-transform:uppercase;letter-spacing:1px;margin-bottom:4px;}
+.wb-title{font-family:var(--fa);font-size:22px;color:var(--gold);margin-bottom:4px;}
+.wb-sub{font-size:12px;color:var(--text2);margin-bottom:12px;}
+.wb-progress{height:5px;background:var(--border2);border-radius:99px;overflow:hidden;margin-bottom:6px;}
+.wb-progress-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,var(--gold),#F5C842);transition:width .6s ease;}
+.wb-meta{display:flex;justify-content:space-between;font-family:var(--fm);font-size:10px;color:var(--muted);}
+
+.action-btn{display:flex;align-items:center;justify-content:center;gap:8px;background:var(--gold);color:#000;padding:13px 20px;border-radius:var(--r2);font-family:var(--fd,'Bebas Neue',sans-serif);font-size:16px;letter-spacing:2px;font-weight:700;width:100%;margin-bottom:10px;transition:all .2s;box-shadow:0 0 20px rgba(212,170,90,0.2);}
+.action-btn:active{transform:scale(0.97);}
+.action-btn.test{background:transparent;border:1px solid var(--gold);color:var(--gold);}
+.action-btn.disabled{background:var(--surface2);color:var(--muted);box-shadow:none;pointer-events:none;}
+
+.stat-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px;}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:11px 8px;text-align:center;}
+.stat-val{font-family:var(--fa);font-size:24px;color:var(--gold);line-height:1;}
+.stat-lbl{font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-top:4px;font-family:var(--fm);}
+
+.weekly-days{display:flex;gap:5px;margin-bottom:10px;}
+.day-chip{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 4px;border-radius:9px;border:1px solid var(--border);background:var(--surface);}
+.day-chip.done{border-color:var(--green);background:var(--green-lo);}
+.day-chip.today{border-color:var(--gold);background:var(--gold-lo);}
+.day-chip.test-day{border-color:var(--blue);background:rgba(91,143,212,0.08);}
+.dc-name{font-size:8px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;font-family:var(--fm);}
+.dc-icon{font-size:14px;}
+
+.progress-path{display:flex;flex-direction:column;gap:6px;}
+.path-week{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:var(--r);background:var(--surface);border:1px solid var(--border);transition:all .2s;}
+.path-week.current{border-color:var(--gold);background:var(--gold-lo);}
+.path-week.done{border-color:var(--green);background:var(--green-lo);}
+.path-week.locked{opacity:.4;}
+.pw-num{font-family:var(--fa);font-size:18px;color:var(--gold);width:28px;text-align:center;flex-shrink:0;}
+.pw-done .pw-num{color:var(--green);}
+.pw-info{flex:1;}
+.pw-title{font-size:13px;font-weight:500;}
+.pw-sub{font-size:11px;color:var(--muted2);font-family:var(--fm);margin-top:1px;}
+.pw-score{font-family:var(--fm);font-size:11px;color:var(--green);}
+.pw-lock{font-size:14px;color:var(--muted);}
+
+/* FLASHCARD */
+.fc-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;}
+.fc-progress-bar{height:4px;background:var(--border2);border-radius:99px;overflow:hidden;margin-bottom:18px;}
+.fc-progress-fill{height:100%;background:linear-gradient(90deg,var(--gold),#F5C842);border-radius:99px;transition:width .4s ease;}
+
+.flashcard{background:var(--surface);border:1px solid var(--border2);border-radius:var(--r3);padding:28px 22px;text-align:center;min-height:210px;display:flex;flex-direction:column;align-items:center;justify-content:center;margin-bottom:14px;position:relative;overflow:hidden;animation:scaleIn .3s ease;}
+.flashcard::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--gold),transparent);}
+.flashcard.correct{border-color:var(--green);box-shadow:0 0 28px rgba(76,175,130,0.12);animation:pop .4s ease;}
+.flashcard.wrong{border-color:var(--red);animation:shake .4s ease;}
+
+.fc-word{font-family:var(--fa);font-size:58px;color:var(--gold);direction:rtl;line-height:1.3;margin-bottom:8px;text-shadow:0 0 30px rgba(212,170,90,0.2);}
+.fc-translit{font-family:var(--fm);font-size:13px;color:var(--muted2);letter-spacing:.8px;margin-bottom:6px;}
+.fc-tag{font-size:10px;color:var(--muted);background:var(--border);padding:3px 9px;border-radius:99px;font-family:var(--fm);}
+.fc-translation{font-size:22px;font-weight:500;color:var(--text);margin-top:10px;}
+.fc-example{font-family:var(--fa);font-size:18px;color:var(--text2);direction:rtl;margin-top:10px;line-height:1.7;}
+.fc-example-tr{font-size:11px;color:var(--muted2);margin-top:3px;font-style:italic;}
+
+.reveal-btn{width:100%;padding:13px;background:var(--gold-mid);border:1px solid var(--border2);border-radius:var(--r2);font-size:14px;font-weight:500;color:var(--gold);margin-bottom:10px;transition:all .2s;}
+.reveal-btn:active{transform:scale(0.98);}
+
+.ans-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;}
+.ans-btn{padding:13px 10px;border-radius:var(--r2);font-size:13px;font-weight:500;display:flex;flex-direction:column;align-items:center;gap:3px;transition:all .2s;}
+.ans-btn:active{transform:scale(0.95);}
+.ans-btn.known{background:var(--green-lo);border:1px solid rgba(76,175,130,0.3);color:var(--green);}
+.ans-btn.review{background:var(--orange-lo);border:1px solid rgba(232,133,74,0.3);color:var(--orange);}
+.ans-icon{font-size:20px;}
+
+/* TEST */
+.test-header{text-align:center;margin-bottom:20px;}
+.test-week-label{font-family:var(--fm);font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:6px;}
+.test-title{font-family:var(--fa);font-size:28px;color:var(--gold);margin-bottom:4px;}
+.test-sub{font-size:12px;color:var(--text2);}
+.test-score-display{font-family:var(--fa);font-size:72px;color:var(--gold);text-align:center;line-height:1;}
+.test-score-label{text-align:center;font-family:var(--fm);font-size:11px;color:var(--muted);margin-bottom:16px;}
+.test-q-word{font-family:var(--fa);font-size:52px;color:var(--gold);direction:rtl;text-align:center;margin-bottom:8px;text-shadow:0 0 25px rgba(212,170,90,0.2);}
+.test-q-translit{font-family:var(--fm);font-size:12px;color:var(--muted2);text-align:center;margin-bottom:16px;}
+.test-options{display:flex;flex-direction:column;gap:8px;}
+.test-opt{padding:13px 16px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r2);font-size:14px;text-align:left;transition:all .2s;}
+.test-opt:active{transform:scale(0.98);}
+.test-opt.correct{border-color:var(--green);background:var(--green-lo);color:var(--green);}
+.test-opt.wrong{border-color:var(--red);background:var(--red-lo);color:var(--red);}
+
+/* RESULTS */
+.result-card{background:var(--surface);border:1px solid var(--border2);border-radius:var(--r3);padding:24px;text-align:center;margin-bottom:14px;}
+.result-score-big{font-family:var(--fa);font-size:80px;line-height:1;margin-bottom:6px;}
+.result-label{font-size:14px;font-weight:500;margin-bottom:8px;}
+.result-sub{font-size:12px;color:var(--text2);line-height:1.7;}
+.result-pass{color:var(--green);}
+.result-fail{color:var(--red);}
+
+/* TOAST */
+.toast{position:fixed;bottom:85px;left:50%;transform:translateX(-50%);background:var(--surface2);border:1px solid var(--border2);border-radius:99px;padding:10px 20px;font-size:13px;color:var(--text);z-index:999;animation:fadeIn .3s ease;white-space:nowrap;box-shadow:0 4px 20px rgba(0,0,0,0.5);}
+
+/* MODAL */
+.modal-overlay{position:fixed;inset:0;z-index:998;background:rgba(0,0,0,0.8);display:flex;align-items:flex-end;animation:fadeIn .2s;}
+.modal-box{background:var(--surface);border:1px solid var(--border2);border-radius:var(--r3) var(--r3) 0 0;padding:20px 18px;width:100%;max-height:88vh;overflow-y:auto;animation:fadeIn .3s ease;}
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="logo">
+    <div class="logo-ar">أَرابي</div>
+    <div class="logo-fr">Arabe Standard + Coran</div>
+  </div>
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="showView('home',this)">Accueil</button>
+    <button class="nav-tab" onclick="showView('learn',this)">Apprendre</button>
+    <button class="nav-tab" onclick="showView('progress',this)">Parcours</button>
+  </div>
+  <div class="nav-right">
+    <div class="sync-dot" id="syncDot" title="Sync"></div>
+    <div class="streak-pill">🔥 <span id="streakCount">0</span></div>
+  </div>
+</nav>
+
+<div class="content">
+  <div class="view active" id="view-home"></div>
+  <div class="view" id="view-learn"></div>
+  <div class="view" id="view-progress"></div>
+  <div class="view" id="view-test"></div>
+</div>
+
+<nav class="float-nav">
+  <div class="float-nav-inner">
+    <button class="fnav-btn active" id="fn-home" onclick="setMobile('home')">
+      <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9,22 9,12 15,12 15,22"/></svg>Accueil
+    </button>
+    <button class="fnav-btn" id="fn-learn" onclick="setMobile('learn')">
+      <svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>Apprendre
+    </button>
+    <button class="fnav-btn" id="fn-progress" onclick="setMobile('progress')">
+      <svg viewBox="0 0 24 24"><polyline points="22,12 18,12 15,21 9,3 6,12 2,12"/></svg>Parcours
+    </button>
+  </div>
+</nav>
+
+<script>
+// ── SUPABASE ──────────────────────────────────────────────────────────────────
+var SB_URL = 'https://fdgilhybapptagfrffct.supabase.co';
+var SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZkZ2lsaHliYXBwdGFnZnJmZmN0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg1ODg0MTgsImV4cCI6MjA5NDE2NDQxOH0.gxFc4PbEuKwgW8nlk_XQ8NngZwv1O1Vsa2gixlTHuEE';
+
+function sbSet(k,v){
+  return fetch(SB_URL+'/rest/v1/Journal',{
+    method:'POST',
+    headers:{'apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY,'Content-Type':'application/json','Prefer':'resolution=merge-duplicates'},
+    body:JSON.stringify({entry_key:'arabi_'+k,data:JSON.stringify(v)})
+  });
+}
+function sbGet(k){
+  return fetch(SB_URL+'/rest/v1/Journal?entry_key=eq.arabi_'+k+'&select=data',{
+    headers:{'apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY}
+  }).then(function(r){return r.ok?r.json():[];})
+  .then(function(d){return d&&d[0]?JSON.parse(d[0].data):null;});
+}
+
+function setSync(s){
+  var d=document.getElementById('syncDot');
+  if(!d)return;
+  d.className='sync-dot';
+  if(s==='ok')d.classList.add('ok');
+  else if(s==='err')d.classList.add('err');
+  else if(s==='spin')d.classList.add('spin');
+}
+
+// ── CURRICULUM 12 SEMAINES ────────────────────────────────────────────────────
+var WEEKS = [
+  {
+    n:1, title:'Salutations & Foi', titleAr:'التَّحِيَّاتُ وَالإِيمَانُ',
+    theme:'Les bases pour dire bonjour et exprimer sa foi',
+    words:[
+      {ar:'السَّلَامُ عَلَيْكُمْ',tr:'As-salāmu ʿalaykum',fr:'La paix soit sur vous',cat:'salut'},
+      {ar:'وَعَلَيْكُمُ السَّلَام',tr:'Wa ʿalaykum as-salām',fr:'Et sur vous la paix',cat:'salut'},
+      {ar:'بِسْمِ اللّٰهِ',tr:'Bismillāh',fr:'Au nom de Dieu',cat:'coran'},
+      {ar:'الْحَمْدُ لِلّٰهِ',tr:'Al-ḥamdu lillāh',fr:'Louange à Dieu',cat:'coran'},
+      {ar:'إِنْ شَاءَ اللّٰهُ',tr:"In shāʾ Allāh",fr:'Si Dieu le veut',cat:'coran'},
+      {ar:'مَاشَاءَ اللّٰهُ',tr:"Māshāʾ Allāh",fr:'Ce que Dieu a voulu',cat:'coran'},
+      {ar:'أَهْلًا وَسَهْلًا',tr:'Ahlan wa sahlan',fr:'Bienvenue',cat:'salut'},
+      {ar:'شُكْرًا',tr:'Shukran',fr:'Merci',cat:'salut'},
+      {ar:'عَفْوًا',tr:'ʿAfwan',fr:'De rien / Pardon',cat:'salut'},
+      {ar:'نَعَمْ',tr:'Naʿam',fr:'Oui',cat:'base'},
+      {ar:'لَا',tr:'Lā',fr:'Non',cat:'base'},
+      {ar:'مَعَ السَّلَامَةِ',tr:'Maʿa as-salāma',fr:'Au revoir',cat:'salut'},
+    ],
+    example:{ar:'بِسْمِ اللّٰهِ الرَّحْمَنِ الرَّحِيمِ',tr:'Bismillāh ar-raḥmān ar-raḥīm',fr:'Au nom de Dieu, le Clément, le Miséricordieux'}
+  },
+  {
+    n:2, title:'Pronoms & Être', titleAr:'الضَّمَائِرُ وَالوُجُودُ',
+    theme:'Se présenter, parler de soi et des autres',
+    words:[
+      {ar:'أَنَا',tr:'Anā',fr:'Je / Moi',cat:'pronom'},
+      {ar:'أَنْتَ',tr:'Anta',fr:'Tu (masc.)',cat:'pronom'},
+      {ar:'أَنْتِ',tr:'Anti',fr:'Tu (fém.)',cat:'pronom'},
+      {ar:'هُوَ',tr:'Huwa',fr:'Il / Lui',cat:'pronom'},
+      {ar:'هِيَ',tr:'Hiya',fr:'Elle',cat:'pronom'},
+      {ar:'نَحْنُ',tr:'Naḥnu',fr:'Nous',cat:'pronom'},
+      {ar:'مَا اسْمُكَ؟',tr:'Mā ismuk?',fr:'Quel est ton prénom ?',cat:'question'},
+      {ar:'اسْمِي',tr:'Ismī',fr:'Mon prénom est...',cat:'base'},
+      {ar:'كَيْفَ حَالُكَ؟',tr:'Kayfa ḥāluk?',fr:'Comment vas-tu ?',cat:'question'},
+      {ar:'أَنَا بِخَيْرٍ',tr:'Anā bi-khayr',fr:'Je vais bien',cat:'base'},
+      {ar:'أَنَا مُسْلِمٌ',tr:'Anā muslim',fr:'Je suis musulman',cat:'base'},
+      {ar:'أَنَا مِنْ فَرَنْسَا',tr:'Anā min Faransā',fr:'Je suis de France',cat:'base'},
+    ],
+    example:{ar:'مَا اسْمُكَ؟ اسْمِي إِبْرَاهِيمُ',tr:"Mā ismuk? Ismī Ibrāhīm",fr:'Quel est ton prénom ? Mon prénom est Ibrahim'}
+  },
+  {
+    n:3, title:'Questions Essentielles', titleAr:'الأَسْئِلَةُ الأَسَاسِيَّةُ',
+    theme:'Poser toutes les questions de base',
+    words:[
+      {ar:'أَيْنَ؟',tr:'Ayna?',fr:'Où ?',cat:'question'},
+      {ar:'مَتَى؟',tr:'Matā?',fr:'Quand ?',cat:'question'},
+      {ar:'كَيْفَ؟',tr:'Kayfa?',fr:'Comment ?',cat:'question'},
+      {ar:'لِمَاذَا؟',tr:'Limādhā?',fr:'Pourquoi ?',cat:'question'},
+      {ar:'مَنْ؟',tr:'Man?',fr:'Qui ?',cat:'question'},
+      {ar:'مَاذَا؟',tr:'Mādhā?',fr:'Quoi ?',cat:'question'},
+      {ar:'كَمْ؟',tr:'Kam?',fr:'Combien ?',cat:'question'},
+      {ar:'هَلْ؟',tr:'Hal?',fr:'Est-ce que ?',cat:'question'},
+      {ar:'أَيُّ؟',tr:'Ayyu?',fr:'Quel / Lequel ?',cat:'question'},
+      {ar:'لَا أَفْهَمُ',tr:'Lā afham',fr:'Je ne comprends pas',cat:'base'},
+      {ar:'أَفْهَمُ',tr:'Afham',fr:'Je comprends',cat:'base'},
+      {ar:'تَكَلَّمْ بِبُطْءٍ',tr:'Takallam bi-buṭʾ',fr:'Parle lentement',cat:'base'},
+    ],
+    example:{ar:'أَيْنَ الْمَسْجِدُ؟',tr:"Ayna al-masjid?",fr:'Où est la mosquée ?'}
+  },
+  {
+    n:4, title:'Verbes du Quotidien', titleAr:'أَفْعَالُ الْحَيَاةِ',
+    theme:'Les actions de la vie de tous les jours',
+    words:[
+      {ar:'ذَهَبَ',tr:'Dhahaba',fr:'Aller / Il est allé',cat:'verbe'},
+      {ar:'جَاءَ',tr:'Jāʾa',fr:'Venir / Il est venu',cat:'verbe'},
+      {ar:'قَالَ',tr:'Qāla',fr:'Dire / Il a dit',cat:'verbe'},
+      {ar:'أَكَلَ',tr:'Akala',fr:'Manger / Il a mangé',cat:'verbe'},
+      {ar:'شَرِبَ',tr:'Shariba',fr:'Boire / Il a bu',cat:'verbe'},
+      {ar:'نَامَ',tr:'Nāma',fr:'Dormir / Il a dormi',cat:'verbe'},
+      {ar:'قَامَ',tr:'Qāma',fr:'Se lever / Il s\'est levé',cat:'verbe'},
+      {ar:'دَخَلَ',tr:'Dakhala',fr:'Entrer / Il est entré',cat:'verbe'},
+      {ar:'خَرَجَ',tr:'Kharaja',fr:'Sortir / Il est sorti',cat:'verbe'},
+      {ar:'أَرَادَ',tr:'Arāda',fr:'Vouloir / Il a voulu',cat:'verbe'},
+      {ar:'أُرِيدُ',tr:'Urīdu',fr:'Je veux',cat:'verbe'},
+      {ar:'رَجَعَ',tr:'Rajaʿa',fr:'Retourner / Il est retourné',cat:'verbe'},
+    ],
+    example:{ar:'ذَهَبَ إِلَى الْمَسْجِدِ',tr:'Dhahaba ilā al-masjid',fr:'Il est allé à la mosquée'}
+  },
+  {
+    n:5, title:'Noms Essentiels', titleAr:'الأَسْمَاءُ الأَسَاسِيَّةُ',
+    theme:'Les noms les plus utilisés en arabe standard',
+    words:[
+      {ar:'الْبَيْتُ',tr:'al-Bayt',fr:'La maison',cat:'nom'},
+      {ar:'الْمَسْجِدُ',tr:'al-Masjid',fr:'La mosquée',cat:'nom'},
+      {ar:'الْكِتَابُ',tr:'al-Kitāb',fr:'Le livre',cat:'nom'},
+      {ar:'الْمَاءُ',tr:'al-Māʾ',fr:"L'eau",cat:'nom'},
+      {ar:'الطَّعَامُ',tr:'aṭ-Ṭaʿām',fr:'La nourriture',cat:'nom'},
+      {ar:'الْيَوْمُ',tr:'al-Yawm',fr:"Le jour / Aujourd'hui",cat:'nom'},
+      {ar:'اللَّيْلُ',tr:'al-Layl',fr:'La nuit',cat:'nom'},
+      {ar:'الطَّرِيقُ',tr:'aṭ-Ṭarīq',fr:'Le chemin',cat:'nom'},
+      {ar:'الرَّجُلُ',tr:'ar-Rajul',fr:"L'homme",cat:'nom'},
+      {ar:'الْمَرْأَةُ',tr:"al-Mar'a",fr:'La femme',cat:'nom'},
+      {ar:'الأُسْرَةُ',tr:"al-Usra",fr:'La famille',cat:'nom'},
+      {ar:'الصَّدِيقُ',tr:'aṣ-Ṣadīq',fr:"L'ami",cat:'nom'},
+    ],
+    example:{ar:'الْبَيْتُ كَبِيرٌ',tr:'al-Bayt kabīr',fr:'La maison est grande'}
+  },
+  {
+    n:6, title:'Vocabulaire du Coran I', titleAr:'مُفْرَدَاتُ الْقُرْآنِ I',
+    theme:'Les mots les plus fréquents dans le Coran',
+    words:[
+      {ar:'اللّٰهُ',tr:'Allāh',fr:'Dieu',cat:'coran'},
+      {ar:'رَبٌّ',tr:'Rabb',fr:'Seigneur',cat:'coran'},
+      {ar:'رَحْمَةٌ',tr:'Raḥma',fr:'Miséricorde',cat:'coran'},
+      {ar:'الرَّحْمَنُ',tr:'ar-Raḥmān',fr:'Le Très Miséricordieux',cat:'coran'},
+      {ar:'الرَّحِيمُ',tr:'ar-Raḥīm',fr:'Le Miséricordieux',cat:'coran'},
+      {ar:'نُورٌ',tr:'Nūr',fr:'Lumière',cat:'coran'},
+      {ar:'حَقٌّ',tr:'Ḥaqq',fr:'Vérité / Droit',cat:'coran'},
+      {ar:'خَيْرٌ',tr:'Khayr',fr:'Bien / Meilleur',cat:'coran'},
+      {ar:'إِيمَانٌ',tr:'Īmān',fr:'Foi',cat:'coran'},
+      {ar:'تَقْوَى',tr:'Taqwā',fr:'Piété',cat:'coran'},
+      {ar:'صَبْرٌ',tr:'Ṣabr',fr:'Patience',cat:'coran'},
+      {ar:'شُكْرٌ',tr:'Shukr',fr:'Gratitude',cat:'coran'},
+    ],
+    example:{ar:'إِنَّ اللّٰهَ مَعَ الصَّابِرِينَ',tr:'Inna Allāh maʿa aṣ-ṣābirīn',fr:'Allah est avec les patients'}
+  },
+  {
+    n:7, title:'Verbes du Coran', titleAr:'أَفْعَالُ الْقُرْآنِ',
+    theme:'Les verbes les plus utilisés dans le Coran',
+    words:[
+      {ar:'قَرَأَ',tr:"Qara'a",fr:'Lire / Il a lu',cat:'coran'},
+      {ar:'كَتَبَ',tr:'Kataba',fr:'Écrire / Il a écrit',cat:'coran'},
+      {ar:'عَلِمَ',tr:'ʿAlima',fr:'Savoir / Il a su',cat:'coran'},
+      {ar:'صَلَّى',tr:'Ṣallā',fr:'Prier / Il a prié',cat:'coran'},
+      {ar:'آمَنَ',tr:'Āmana',fr:'Croire / Il a cru',cat:'coran'},
+      {ar:'عَمِلَ',tr:'ʿAmila',fr:'Travailler / Il a œuvré',cat:'coran'},
+      {ar:'خَلَقَ',tr:'Khalaqa',fr:'Créer / Il a créé',cat:'coran'},
+      {ar:'أَنْزَلَ',tr:'Anzala',fr:'Révéler / Il a révélé',cat:'coran'},
+      {ar:'هَدَى',tr:'Hadā',fr:'Guider / Il a guidé',cat:'coran'},
+      {ar:'نَصَرَ',tr:'Naṣara',fr:'Aider / Il a aidé',cat:'coran'},
+      {ar:'شَاءَ',tr:"Shā'a",fr:'Vouloir (Dieu)',cat:'coran'},
+      {ar:'قَالَ اللّٰهُ',tr:'Qāla Allāh',fr:'Dieu a dit',cat:'coran'},
+    ],
+    example:{ar:'اقْرَأْ بِاسْمِ رَبِّكَ',tr:"Iqra' bi-ismi rabbik",fr:'Lis au nom de ton Seigneur'}
+  },
+  {
+    n:8, title:'Adjectifs & Descriptions', titleAr:'الصِّفَاتُ',
+    theme:'Décrire les choses et les personnes',
+    words:[
+      {ar:'كَبِيرٌ',tr:'Kabīr',fr:'Grand',cat:'adj'},
+      {ar:'صَغِيرٌ',tr:'Ṣaghīr',fr:'Petit',cat:'adj'},
+      {ar:'جَيِّدٌ',tr:'Jayyid',fr:'Bon / Bien',cat:'adj'},
+      {ar:'جَمِيلٌ',tr:'Jamīl',fr:'Beau',cat:'adj'},
+      {ar:'كَثِيرٌ',tr:'Kathīr',fr:'Beaucoup',cat:'adj'},
+      {ar:'قَلِيلٌ',tr:'Qalīl',fr:'Peu',cat:'adj'},
+      {ar:'جَدِيدٌ',tr:'Jadīd',fr:'Nouveau',cat:'adj'},
+      {ar:'سَهْلٌ',tr:'Sahl',fr:'Facile',cat:'adj'},
+      {ar:'صَعْبٌ',tr:'Ṣaʿb',fr:'Difficile',cat:'adj'},
+      {ar:'عَظِيمٌ',tr:'ʿAẓīm',fr:'Immense / Magnifique',cat:'adj'},
+      {ar:'كَرِيمٌ',tr:'Karīm',fr:'Généreux',cat:'adj'},
+      {ar:'حَكِيمٌ',tr:'Ḥakīm',fr:'Sage',cat:'adj'},
+    ],
+    example:{ar:'اللّٰهُ أَكْبَرُ',tr:'Allāh akbar',fr:'Dieu est le plus grand'}
+  },
+  {
+    n:9, title:'Vocabulaire du Coran II', titleAr:'مُفْرَدَاتُ الْقُرْآنِ II',
+    theme:'Les concepts spirituels du Coran',
+    words:[
+      {ar:'الصَّلَاةُ',tr:'aṣ-Ṣalāh',fr:'La prière',cat:'coran'},
+      {ar:'الزَّكَاةُ',tr:'az-Zakāh',fr:"L'aumône",cat:'coran'},
+      {ar:'الصِّيَامُ',tr:'aṣ-Ṣiyām',fr:'Le jeûne',cat:'coran'},
+      {ar:'الْجَنَّةُ',tr:'al-Janna',fr:'Le Paradis',cat:'coran'},
+      {ar:'النَّارُ',tr:'an-Nār',fr:"L'Enfer / Le feu",cat:'coran'},
+      {ar:'الآخِرَةُ',tr:"al-Ākhira",fr:"L'au-delà",cat:'coran'},
+      {ar:'النَّفْسُ',tr:'an-Nafs',fr:"L'âme / Soi",cat:'coran'},
+      {ar:'الْقَلْبُ',tr:'al-Qalb',fr:'Le cœur',cat:'coran'},
+      {ar:'الْعَقْلُ',tr:"al-ʿAql",fr:"L'intelligence",cat:'coran'},
+      {ar:'التَّوْبَةُ',tr:'at-Tawba',fr:'Le repentir',cat:'coran'},
+      {ar:'الآيَةُ',tr:"al-Āya",fr:'Le verset / Le signe',cat:'coran'},
+      {ar:'الدِّينُ',tr:'ad-Dīn',fr:'La religion',cat:'coran'},
+    ],
+    example:{ar:'الصَّلَاةُ عِمَادُ الدِّينِ',tr:'aṣ-Ṣalāh ʿimād ad-dīn',fr:'La prière est le pilier de la religion'}
+  },
+  {
+    n:10, title:'Phrases Complètes I', titleAr:'الْجُمَلُ الْكَامِلَةُ I',
+    theme:'Construire et comprendre des phrases simples',
+    words:[
+      {ar:'أَنَا أَذْهَبُ',tr:'Anā adh-habu',fr:"Je vais (j'y vais)",cat:'phrase'},
+      {ar:'هُوَ يَقُولُ',tr:'Huwa yaqūlu',fr:'Il dit',cat:'phrase'},
+      {ar:'نَحْنُ نَأْكُلُ',tr:'Naḥnu naʾkulu',fr:'Nous mangeons',cat:'phrase'},
+      {ar:'هَلْ تَفْهَمُ؟',tr:'Hal tafham?',fr:'Est-ce que tu comprends ?',cat:'phrase'},
+      {ar:'لَا أَعْرِفُ',tr:"Lā aʿrifu",fr:'Je ne sais pas',cat:'phrase'},
+      {ar:'أَعْرِفُ',tr:"Aʿrifu",fr:'Je sais',cat:'phrase'},
+      {ar:'أُحِبُّ',tr:'Uḥibbu',fr:"J'aime",cat:'phrase'},
+      {ar:'لَا أُحِبُّ',tr:"Lā uḥibbu",fr:"Je n'aime pas",cat:'phrase'},
+      {ar:'إِلَى أَيْنَ تَذْهَبُ؟',tr:'Ilā ayna tadh-habu?',fr:'Où est-ce que tu vas ?',cat:'phrase'},
+      {ar:'أُرِيدُ أَنْ أَتَعَلَّمَ',tr:"Urīdu an ataʿallam",fr:"Je veux apprendre",cat:'phrase'},
+      {ar:'أَتَكَلَّمُ عَرَبِيًّا',tr:"Atakallamu ʿarabiyyan",fr:'Je parle arabe',cat:'phrase'},
+      {ar:'أَتَعَلَّمُ الْعَرَبِيَّةَ',tr:"Ataʿallamu al-ʿarabiyya",fr:"J'apprends l'arabe",cat:'phrase'},
+    ],
+    example:{ar:'أَتَعَلَّمُ الْعَرَبِيَّةَ لِأَفْهَمَ الْقُرْآنَ',tr:"Ataʿallamu al-ʿarabiyya li-afhama al-Qurʾān",fr:"J'apprends l'arabe pour comprendre le Coran"}
+  },
+  {
+    n:11, title:'Sourates Clés du Coran', titleAr:'سُوَرٌ مِنَ الْقُرْآنِ',
+    theme:'Comprendre les mots des sourates que tu récites',
+    words:[
+      {ar:'الرَّحْمَنِ الرَّحِيمِ',tr:'ar-Raḥmān ar-Raḥīm',fr:'Le Clément, le Miséricordieux',cat:'coran'},
+      {ar:'مَالِكِ يَوْمِ الدِّينِ',tr:'Mālik yawm ad-dīn',fr:'Maître du Jour du Jugement',cat:'coran'},
+      {ar:'إِيَّاكَ نَعْبُدُ',tr:'Iyyāka naʿbudu',fr:"C'est Toi que nous adorons",cat:'coran'},
+      {ar:'الصِّرَاطَ الْمُسْتَقِيمَ',tr:'aṣ-Ṣirāṭ al-mustaqīm',fr:'Le droit chemin',cat:'coran'},
+      {ar:'قُلْ هُوَ اللّٰهُ أَحَدٌ',tr:'Qul huwa Allāhu Aḥad',fr:'Dis : Il est Dieu, Unique',cat:'coran'},
+      {ar:'اللّٰهُ الصَّمَدُ',tr:'Allāhu aṣ-Ṣamad',fr:'Dieu, le Seul Recours',cat:'coran'},
+      {ar:'بِيَدِهِ الْمُلْكُ',tr:'Bi-yadihi al-mulk',fr:'En Sa main est la royauté',cat:'coran'},
+      {ar:'الَّذِي خَلَقَ الْمَوْتَ وَالْحَيَاةَ',tr:'Alladhī khalaqa al-mawt wa-l-ḥayāh',fr:'Celui qui a créé la mort et la vie',cat:'coran'},
+      {ar:'تَبَارَكَ الَّذِي',tr:'Tabāraka alladhī',fr:'Béni soit Celui qui',cat:'coran'},
+      {ar:'وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ',tr:'Wa huwa ʿalā kulli shayʾin qadīr',fr:'Il est Tout-Puissant sur toute chose',cat:'coran'},
+      {ar:'عَلَّمَ الإِنسَانَ مَا لَمْ يَعْلَمْ',tr:"ʿAllama al-insāna mā lam yaʿlam",fr:"Il a enseigné à l'homme ce qu'il ne savait pas",cat:'coran'},
+      {ar:'اقْرَأْ بِاسْمِ رَبِّكَ',tr:"Iqra' bi-ismi rabbik",fr:'Lis au nom de ton Seigneur',cat:'coran'},
+    ],
+    example:{ar:'بِسْمِ اللّٰهِ الرَّحْمَنِ الرَّحِيمِ · الْحَمْدُ لِلّٰهِ رَبِّ الْعَالَمِينَ',tr:'Bismillāh...',fr:'La Fatiha — première sourate du Coran'}
+  },
+  {
+    n:12, title:'Conversation & Consolidation', titleAr:'الْمُحَادَثَةُ',
+    theme:'Tout mettre ensemble pour converser',
+    words:[
+      {ar:'هَلْ تَتَكَلَّمُ عَرَبِيًّا؟',tr:"Hal tatakallamu ʿarabiyyan?",fr:'Tu parles arabe ?',cat:'convo'},
+      {ar:'نَعَمْ، قَلِيلًا',tr:'Naʿam, qalīlan',fr:'Oui, un peu',cat:'convo'},
+      {ar:'أَنَا أَتَعَلَّمُ',tr:"Anā ataʿallam",fr:"J'apprends",cat:'convo'},
+      {ar:'مِنْ أَيْنَ أَنْتَ؟',tr:'Min ayna ant?',fr:'Tu viens d\'où ?',cat:'convo'},
+      {ar:'مَاذَا تَعْمَلُ؟',tr:'Mādhā taʿmal?',fr:'Que fais-tu comme travail ?',cat:'convo'},
+      {ar:'أَنَا سَعِيدٌ',tr:'Anā saʿīd',fr:'Je suis heureux',cat:'convo'},
+      {ar:'جَزَاكَ اللّٰهُ خَيْرًا',tr:'Jazāka Allāhu khayran',fr:'Que Dieu te récompense',cat:'coran'},
+      {ar:'بَارَكَ اللّٰهُ فِيكَ',tr:'Bāraka Allāhu fīk',fr:'Que Dieu te bénisse',cat:'coran'},
+      {ar:'سُبْحَانَ اللّٰهِ',tr:'Subḥāna Allāh',fr:'Gloire à Dieu',cat:'coran'},
+      {ar:'أَسْتَغْفِرُ اللّٰهَ',tr:'Astaghfiru Allāh',fr:'Je demande pardon à Dieu',cat:'coran'},
+      {ar:'لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللّٰهِ',tr:'Lā ḥawla wa-lā quwwata illā billāh',fr:'Pas de force ni de puissance sinon par Dieu',cat:'coran'},
+      {ar:'اللَّهُمَّ صَلِّ عَلَى مُحَمَّدٍ',tr:'Allāhumma ṣalli ʿalā Muḥammad',fr:'Ô Dieu, bénis Muhammad',cat:'coran'},
+    ],
+    example:{ar:'الْحَمْدُ لِلّٰهِ الَّذِي عَلَّمَنِي الْعَرَبِيَّةَ',tr:"Al-ḥamdu lillāh alladhī ʿallamanī al-ʿarabiyya",fr:"Louange à Dieu qui m'a appris l'arabe"}
+  },
+];
+
+// ── STATE ─────────────────────────────────────────────────────────────────────
+var state = {
+  currentWeek: 1,
+  weekProgress: {}, // weekN -> {wordsStudied:[], testScore:null, passed:bool, startDate:str}
+  dailyStudied: {}, // date -> count
+  streak: 0
+};
+
+var learnQueue = [];
+var learnIdx = 0;
+var learnRevealed = false;
+var testState = null; // {weekN, questions, current, score, answers}
+var currentView = 'home';
+
+// ── DATE ─────────────────────────────────────────────────────────────────────
+function todayStr(){
+  var n=new Date();
+  return n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+String(n.getDate()).padStart(2,'0');
+}
+function getDayOfWeek(dateStr){
+  if(!dateStr) return new Date().getDay();
+  return new Date(dateStr+'T12:00:00').getDay();
+}
+function isSunday(){return new Date().getDay()===0;}
+
+// ── STORAGE ───────────────────────────────────────────────────────────────────
+function saveLocal(){
+  try{localStorage.setItem('arabi_state_v1',JSON.stringify(state));}catch(e){}
+}
+function loadLocal(){
+  try{
+    var r=localStorage.getItem('arabi_state_v1');
+    if(r){var p=JSON.parse(r);Object.assign(state,p);}
+  }catch(e){}
+}
+
+async function syncToCloud(){
+  setSync('spin');
+  try{
+    await sbSet('state',state);
+    setSync('ok');
+  }catch(e){setSync('err');}
+}
+
+async function loadFromCloud(){
+  setSync('spin');
+  try{
+    var d=await sbGet('state');
+    if(d){Object.assign(state,d);}
+    setSync('ok');
+  }catch(e){
+    loadLocal();
+    setSync('err');
+  }
+}
+
+// ── STREAK ────────────────────────────────────────────────────────────────────
+function updateStreak(){
+  var today=todayStr();
+  var count=state.dailyStudied[today]||0;
+  if(count>0){
+    // check yesterday
+    var yd=new Date();yd.setDate(yd.getDate()-1);
+    var ydStr=yd.getFullYear()+'-'+String(yd.getMonth()+1).padStart(2,'0')+'-'+String(yd.getDate()).padStart(2,'0');
+    if(state.dailyStudied[ydStr]>0||state.streak===0){
+      if(!state.dailyStudied[today+'_counted']){
+        state.streak=(state.dailyStudied[ydStr]>0?state.streak:0)+1;
+        state.dailyStudied[today+'_counted']=true;
+      }
+    }
+  }
+  var el=document.getElementById('streakCount');
+  if(el)el.textContent=state.streak||0;
+}
+
+// ── VIEWS ─────────────────────────────────────────────────────────────────────
+function showView(v,btn){
+  currentView=v;
+  document.querySelectorAll('.view').forEach(function(el){el.classList.remove('active');});
+  document.getElementById('view-'+v).classList.add('active');
+  document.querySelectorAll('.nav-tab').forEach(function(t){t.classList.remove('active');});
+  if(btn)btn.classList.add('active');
+  if(v==='home')renderHome();
+  if(v==='learn')renderLearn();
+  if(v==='progress')renderProgress();
+  if(v==='test')renderTest();
+}
+
+function setMobile(v){
+  ['home','learn','progress'].forEach(function(x){
+    var b=document.getElementById('fn-'+x);if(b)b.classList.toggle('active',x===v);
+  });
+  showView(v);
+}
+
+// ── HOME ──────────────────────────────────────────────────────────────────────
+function renderHome(){
+  var wk=WEEKS[state.currentWeek-1]||WEEKS[0];
+  var wp=state.weekProgress[state.currentWeek]||{wordsStudied:[],testScore:null,passed:false};
+  var studied=wp.wordsStudied.length;
+  var total=wk.words.length;
+  var pct=Math.round((studied/total)*100);
+  var todayCount=state.dailyStudied[todayStr()]||0;
+  var sunday=isSunday();
+  var canTest=sunday&&studied>=Math.floor(total*0.7);
+
+  // Day chips Mon-Sun
+  var dayNames=['Lun','Mar','Mer','Jeu','Ven','Sam','Dim'];
+  var today=new Date().getDay(); // 0=Sun
+  var dayChips=dayNames.map(function(d,i){
+    var jsDay=(i+1)%7; // Mon=1...Sun=0
+    var isToday=jsDay===today;
+    var isDone=state.dailyStudied[todayStr()]>0&&isToday;
+    var isTest=jsDay===0;
+    var cls='day-chip'+(isToday?' today':'')+(isDone?' done':'')+(isTest?' test-day':'');
+    return '<div class="'+cls+'"><div class="dc-name">'+d+'</div><div class="dc-icon">'+(isTest?'📝':isDone?'✅':'○')+'</div></div>';
+  }).join('');
+
+  var el=document.getElementById('view-home');
+  el.innerHTML=
+    '<div class="greeting-ar">بِسْمِ اللّٰهِ</div>'+
+    '<div class="greeting-fr">Ibrahim — Semaine '+state.currentWeek+' / 12 · Objectif 3 mois</div>'+
+
+    '<div class="week-banner">'+
+      '<div class="wb-week">Semaine '+state.currentWeek+' — '+wk.title+'</div>'+
+      '<div class="wb-title">'+wk.titleAr+'</div>'+
+      '<div class="wb-sub">'+wk.theme+'</div>'+
+      '<div class="wb-progress"><div class="wb-progress-fill" style="width:'+pct+'%"></div></div>'+
+      '<div class="wb-meta"><span>'+studied+' / '+total+' mots étudiés</span><span>'+pct+'%</span></div>'+
+    '</div>'+
+
+    '<button class="action-btn" onclick="setMobile(\'learn\')">▶ CONTINUER L\'APPRENTISSAGE</button>'+
+
+    (sunday?
+      '<button class="action-btn test '+(canTest?'':'disabled')+'" onclick="'+(canTest?"startTest("+state.currentWeek+")":'showToast("Étudie d\'abord 70% des mots !")')+'">📝 TEST DU DIMANCHE</button>'
+    :
+      '<div style="display:flex;align-items:center;gap:8px;padding:10px 14px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r2);margin-bottom:10px;font-size:12px;color:var(--muted2);">'+
+      '<span style="font-size:16px;">📅</span> Le test du dimanche sera disponible dimanche'+
+      '</div>'
+    )+
+
+    '<div class="stat-row">'+
+      '<div class="stat-card"><div class="stat-val">'+state.streak+'</div><div class="stat-lbl">🔥 Streak</div></div>'+
+      '<div class="stat-card"><div class="stat-val">'+todayCount+'</div><div class="stat-lbl">Auj.</div></div>'+
+      '<div class="stat-card"><div class="stat-val">'+state.currentWeek+'</div><div class="stat-lbl">Semaine</div></div>'+
+    '</div>'+
+
+    '<div class="card-title" style="margin-top:4px">Cette semaine — Lun → Sam</div>'+
+    '<div class="weekly-days">'+dayChips+'</div>'+
+
+    (wk.example?
+      '<div class="card">'+
+      '<div class="card-title">Exemple de la semaine</div>'+
+      '<div style="font-family:var(--fa);font-size:20px;color:var(--gold);direction:rtl;margin-bottom:6px;">'+wk.example.ar+'</div>'+
+      '<div style="font-family:var(--fm);font-size:11px;color:var(--muted2);margin-bottom:4px;">'+wk.example.tr+'</div>'+
+      '<div style="font-size:13px;color:var(--text2)">'+wk.example.fr+'</div>'+
+      '</div>':''
+    );
+}
+
+// ── LEARN ─────────────────────────────────────────────────────────────────────
+function buildLearnQueue(){
+  var wk=WEEKS[state.currentWeek-1];
+  var wp=state.weekProgress[state.currentWeek]||{wordsStudied:[],testScore:null};
+  var studied=wp.wordsStudied||[];
+  // Not yet studied first, then review
+  var notStudied=wk.words.filter(function(w,i){return studied.indexOf(i)<0;});
+  var review=wk.words.filter(function(w,i){return studied.indexOf(i)>=0;});
+  // Shuffle
+  for(var i=notStudied.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=notStudied[i];notStudied[i]=notStudied[j];notStudied[j]=t;}
+  learnQueue=notStudied.concat(review);
+  learnIdx=0;learnRevealed=false;
+}
+
+function renderLearn(){
+  if(learnQueue.length===0)buildLearnQueue();
+  var wk=WEEKS[state.currentWeek-1];
+  var wp=state.weekProgress[state.currentWeek]||{wordsStudied:[]};
+  var studied=(wp.wordsStudied||[]).length;
+  var pct=Math.round((studied/wk.words.length)*100);
+  var w=learnQueue[learnIdx];
+  var el=document.getElementById('view-learn');
+
+  if(!w){
+    el.innerHTML=
+      '<div style="text-align:center;padding:40px 20px;">'+
+      '<div style="font-family:var(--fa);font-size:48px;color:var(--gold);margin-bottom:12px;">ممتاز</div>'+
+      '<div style="font-size:16px;font-weight:500;margin-bottom:8px;">Excellente session !</div>'+
+      '<div style="font-size:13px;color:var(--text2);line-height:1.8;margin-bottom:20px;">'+
+      'Tu as vu tous les mots de la semaine '+state.currentWeek+'.<br>'+
+      (isSunday()?'Le test du dimanche est disponible !':'Continue à réviser ou reviens dimanche pour le test.')+
+      '</div>'+
+      '<button class="action-btn" onclick="buildLearnQueue();renderLearn()">🔄 Réviser encore</button>'+
+      (isSunday()?'<button class="action-btn test" onclick="startTest('+state.currentWeek+')">📝 Passer le test</button>':'')+
+      '</div>';
+    return;
+  }
+
+  var cardHTML='';
+  if(!learnRevealed){
+    cardHTML='<div class="fc-word">'+w.ar+'</div>'+
+      '<div class="fc-translit">'+w.tr+'</div>'+
+      '<div class="fc-tag">'+getCatLabel(w.cat)+'</div>';
+  }else{
+    cardHTML='<div class="fc-word">'+w.ar+'</div>'+
+      '<div class="fc-translit">'+w.tr+'</div>'+
+      '<div class="fc-translation">'+w.fr+'</div>'+
+      (w.example?'<div class="fc-example">'+w.example+'</div><div class="fc-example-tr">'+w.exTr+'</div>':'');
+  }
+
+  el.innerHTML=
+    '<div class="fc-header">'+
+    '<div style="font-family:var(--fm);font-size:11px;color:var(--muted)">Semaine '+state.currentWeek+' · '+wk.title+'</div>'+
+    '<div style="font-family:var(--fm);font-size:11px;color:var(--gold)">'+(learnIdx+1)+' / '+learnQueue.length+'</div>'+
+    '</div>'+
+    '<div class="fc-progress-bar"><div class="fc-progress-fill" style="width:'+pct+'%"></div></div>'+
+    '<div class="flashcard" id="fc-card">'+cardHTML+'</div>'+
+    (!learnRevealed?
+      '<button class="reveal-btn" onclick="revealLearn()">👁 Voir la traduction</button>'
+    :
+      '<div class="ans-grid">'+
+      '<button class="ans-btn known" onclick="markLearn(true)"><span class="ans-icon">✅</span>Je connais</button>'+
+      '<button class="ans-btn review" onclick="markLearn(false)"><span class="ans-icon">🔄</span>À revoir</button>'+
+      '</div>'
+    );
+}
+
+function revealLearn(){learnRevealed=true;renderLearn();}
+
+function markLearn(known){
+  var wk=WEEKS[state.currentWeek-1];
+  if(!state.weekProgress[state.currentWeek])state.weekProgress[state.currentWeek]={wordsStudied:[],testScore:null,passed:false};
+  var wp=state.weekProgress[state.currentWeek];
+  var wordIdx=wk.words.indexOf(learnQueue[learnIdx]);
+  if(wordIdx>=0&&wp.wordsStudied.indexOf(wordIdx)<0)wp.wordsStudied.push(wordIdx);
+
+  // Daily count
+  state.dailyStudied[todayStr()]=(state.dailyStudied[todayStr()]||0)+1;
+  updateStreak();
+  saveLocal();
+  syncToCloud();
+
+  var card=document.getElementById('fc-card');
+  if(card)card.classList.add(known?'correct':'wrong');
+  setTimeout(function(){
+    learnIdx++;
+    learnRevealed=false;
+    if(learnIdx>=learnQueue.length){learnIdx=0;buildLearnQueue();}
+    renderLearn();
+    if(currentView==='home')renderHome();
+  },350);
+}
+
+function getCatLabel(cat){
+  var map={salut:'Salutation',pronom:'Pronom',question:'Question',verbe:'Verbe',nom:'Nom',adj:'Adjectif',coran:'Coran',base:'Base',phrase:'Phrase',convo:'Conversation'};
+  return map[cat]||cat;
+}
+
+// ── TEST DU DIMANCHE ──────────────────────────────────────────────────────────
+function startTest(weekN){
+  var wk=WEEKS[weekN-1];
+  // Build 10 questions: pick 10 random words, for each show arabic + 4 options
+  var shuffled=wk.words.slice();
+  for(var i=shuffled.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=shuffled[i];shuffled[i]=shuffled[j];shuffled[j]=t;}
+  var questions=shuffled.slice(0,10).map(function(w){
+    // 3 wrong options from same week or other weeks
+    var pool=wk.words.filter(function(x){return x!==w;});
+    var wrong=[];
+    while(wrong.length<3&&pool.length>wrong.length){
+      var r=pool[Math.floor(Math.random()*pool.length)];
+      if(wrong.indexOf(r)<0)wrong.push(r);
+    }
+    var opts=[w].concat(wrong);
+    for(var i=opts.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=opts[i];opts[i]=opts[j];opts[j]=t;}
+    return{word:w,options:opts,correct:w};
+  });
+  testState={weekN:weekN,questions:questions,current:0,score:0,answered:false};
+  showView('test');
+}
+
+function renderTest(){
+  var el=document.getElementById('view-test');
+  if(!testState){el.innerHTML='<div style="text-align:center;padding:40px;color:var(--muted)">Aucun test en cours.</div>';return;}
+
+  if(testState.current>=testState.questions.length){
+    renderTestResult(el);return;
+  }
+
+  var q=testState.questions[testState.current];
+  var pct=Math.round((testState.current/testState.questions.length)*100);
+  var wk=WEEKS[testState.weekN-1];
+
+  var optsHTML=q.options.map(function(opt,i){
+    return '<button class="test-opt" id="test-opt-'+i+'" onclick="answerTest('+i+')" style="pointer-events:'+(testState.answered?'none':'all')+'">'+opt.fr+'</button>';
+  }).join('');
+
+  el.innerHTML=
+    '<div class="test-header">'+
+    '<div class="test-week-label">TEST SEMAINE '+testState.weekN+' — '+wk.title.toUpperCase()+'</div>'+
+    '<div class="test-title">Question '+(testState.current+1)+' / '+testState.questions.length+'</div>'+
+    '</div>'+
+    '<div class="fc-progress-bar"><div class="fc-progress-fill" style="width:'+pct+'%"></div></div>'+
+    '<div class="card" style="text-align:center;margin-bottom:14px;">'+
+    '<div class="test-q-word">'+q.word.ar+'</div>'+
+    '<div class="test-q-translit">'+q.word.tr+'</div>'+
+    '</div>'+
+    '<div style="font-family:var(--fm);font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;">Quelle est la traduction ?</div>'+
+    '<div class="test-options">'+optsHTML+'</div>';
+}
+
+function answerTest(optIdx){
+  if(testState.answered)return;
+  testState.answered=true;
+  var q=testState.questions[testState.current];
+  var isCorrect=q.options[optIdx]===q.correct;
+  if(isCorrect)testState.score++;
+
+  // Show correct/wrong
+  q.options.forEach(function(opt,i){
+    var btn=document.getElementById('test-opt-'+i);
+    if(!btn)return;
+    if(opt===q.correct)btn.classList.add('correct');
+    else if(i===optIdx&&!isCorrect)btn.classList.add('wrong');
+  });
+
+  setTimeout(function(){
+    testState.current++;
+    testState.answered=false;
+    renderTest();
+  },900);
+}
+
+function renderTestResult(el){
+  var score=testState.score;
+  var total=testState.questions.length;
+  var pct=Math.round((score/total)*10*10)/10; // out of 10
+  var passed=pct>=7;
+  var wk=WEEKS[testState.weekN-1];
+
+  // Save result
+  if(!state.weekProgress[testState.weekN])state.weekProgress[testState.weekN]={wordsStudied:[],testScore:null,passed:false};
+  state.weekProgress[testState.weekN].testScore=pct;
+  state.weekProgress[testState.weekN].passed=passed;
+
+  if(passed&&state.currentWeek===testState.weekN&&state.currentWeek<12){
+    state.currentWeek++;
+    showToast('🎉 Semaine '+testState.weekN+' validée ! Passage à la semaine '+state.currentWeek);
+    buildLearnQueue();
+  }
+
+  saveLocal();
+  syncToCloud();
+
+  el.innerHTML=
+    '<div class="result-card">'+
+    '<div class="result-score-big '+(passed?'result-pass':'result-fail')+'" style="font-family:var(--fa)">'+pct.toFixed(1)+' / 10</div>'+
+    '<div class="result-label '+(passed?'result-pass':'result-fail')+'">'+(passed?'✅ VALIDÉ — Niveau maîtrisé !':'❌ À REVOIR — Continue à pratiquer'+'</div>')+
+    '</div>'+
+    '<div class="card">'+
+    '<div class="card-title">Résultat détaillé</div>'+
+    '<div style="font-size:13px;color:var(--text2);line-height:1.9;">'+
+    '✅ Bonnes réponses : <b style="color:var(--green)">'+score+' / '+total+'</b><br>'+
+    '📊 Score : <b style="color:'+(passed?'var(--green)':'var(--red)')+'">'+pct.toFixed(1)+' / 10</b><br><br>'+
+    (passed?
+      '🎉 Tu passes à la semaine '+(testState.weekN+1)+' : <b>'+((WEEKS[testState.weekN]||{}).title||'Fin du programme')+'</b>'
+    :
+      '💪 Score insuffisant (minimum 7/10).<br>Revise encore cette semaine et retente dimanche prochain.'
+    )+
+    '</div></div>'+
+    '<button class="action-btn" onclick="setMobile(\'home\')">← Retour à l\'accueil</button>'+
+    (!passed?'<button class="action-btn" style="background:transparent;border:1px solid var(--gold);color:var(--gold);" onclick="startTest('+testState.weekN+')">🔄 Réessayer</button>':'');
+
+  testState=null;
+}
+
+// ── PROGRESS ─────────────────────────────────────────────────────────────────
+function renderProgress(){
+  var el=document.getElementById('view-progress');
+  var rows=WEEKS.map(function(wk){
+    var wp=state.weekProgress[wk.n]||{wordsStudied:[],testScore:null,passed:false};
+    var isDone=wp.passed;
+    var isCurrent=wk.n===state.currentWeek;
+    var isLocked=wk.n>state.currentWeek;
+    var cls='path-week'+(isDone?' done':isCurrent?' current':isLocked?' locked':'');
+    return '<div class="'+cls+'">'+
+      '<div class="pw-num">'+(isDone?'✓':wk.n)+'</div>'+
+      '<div class="pw-info">'+
+        '<div class="pw-title">'+wk.title+'</div>'+
+        '<div class="pw-sub">'+wk.theme.slice(0,40)+'...</div>'+
+        (wp.testScore!==null?'<div class="pw-score">Score: '+wp.testScore.toFixed(1)+'/10</div>':'')+
+      '</div>'+
+      (isLocked?'<div class="pw-lock">🔒</div>':
+       isCurrent?'<button onclick="setMobile(\'learn\')" style="font-family:var(--fm);font-size:10px;color:var(--gold);background:var(--gold-lo);padding:5px 10px;border-radius:7px;border:1px solid var(--border2);">ACTUEL</button>':
+       '<div style="font-size:12px;color:var(--green)">✅</div>')+
+      '</div>';
+  }).join('');
+
+  // Total words mastered
+  var totalStudied=0;
+  Object.values(state.weekProgress).forEach(function(wp){if(wp.wordsStudied)totalStudied+=wp.wordsStudied.length;});
+
+  el.innerHTML=
+    '<div style="font-family:var(--fa);font-size:28px;color:var(--gold);margin-bottom:4px;">مَسِيرَتِي</div>'+
+    '<div style="font-size:12px;color:var(--muted2);margin-bottom:18px;">Mon parcours — 12 semaines</div>'+
+
+    '<div class="stat-row" style="margin-bottom:18px;">'+
+    '<div class="stat-card"><div class="stat-val">'+state.currentWeek+'</div><div class="stat-lbl">Semaine</div></div>'+
+    '<div class="stat-card"><div class="stat-val">'+totalStudied+'</div><div class="stat-lbl">Mots vus</div></div>'+
+    '<div class="stat-card"><div class="stat-val">'+Math.round((state.currentWeek/12)*100)+'%</div><div class="stat-lbl">Progression</div></div>'+
+    '</div>'+
+
+    '<div class="card-title">Programme 12 semaines</div>'+
+    '<div class="progress-path">'+rows+'</div>';
+}
+
+// ── UTILS ─────────────────────────────────────────────────────────────────────
+function showToast(msg){
+  var t=document.createElement('div');t.className='toast';t.textContent=msg;
+  document.body.appendChild(t);setTimeout(function(){t.remove();},3000);
+}
+
+// ── INIT ──────────────────────────────────────────────────────────────────────
+loadLocal();
+updateStreak();
+buildLearnQueue();
+loadFromCloud().then(function(){
+  updateStreak();
+  renderHome();
+  if(currentView==='home')renderHome();
+}).catch(function(){
+  renderHome();
+});
+</script>
+</body>
+</html>
